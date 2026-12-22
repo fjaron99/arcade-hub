@@ -1,322 +1,579 @@
-let activeGame = null;
-let gameMode = null;
-let myPlayerNum = 1;
-let gameOver = false;
 
-let peer = null;
-let conn = null;
-let opponentName = "Opponent";
+"use strict";
 
-const nameInput = document.getElementById("username-input");
-nameInput.value = localStorage.getItem("hub_username") || `Guest_${Math.floor(1000 + Math.random() * 9000)}`;
-nameInput.addEventListener("change", () => localStorage.setItem("hub_username", nameInput.value));
+const game = new Chess();
+const $ = id => document.getElementById(id);
 
-window.addEventListener("DOMContentLoaded", () => {
-  const params = new URLSearchParams(window.location.search);
-  const game = params.get("game");
-  const roomId = params.get("room");
-  if (game && roomId) {
-    openGame(game);
-    joinMultiplayerRoom(roomId);
-  }
-});
-
-function showHub() {
-  document.getElementById("hub-view").classList.remove("hidden");
-  document.getElementById("game-view").classList.add("hidden");
-  window.history.replaceState({}, "", window.location.pathname);
-  if (peer) { peer.destroy(); peer = null; }
-}
-
-function openGame(gameName) {
-  activeGame = gameName;
-  gameMode = null;
-  gameOver = false;
-  if (peer) { peer.destroy(); peer = null; }
-
-  document.getElementById("hub-view").classList.add("hidden");
-  document.getElementById("game-view").classList.remove("hidden");
-  document.getElementById("invite-box").classList.add("hidden");
-  document.getElementById("rematch-btn").classList.add("hidden");
-
-  const titles = { chess: "Chess Online", checkers: "Checkers Online", connect4: "4 in a Row" };
-  document.getElementById("active-game-title").textContent = titles[gameName] || "Game";
-
-  document.getElementById("chess-board").classList.add("hidden");
-  document.getElementById("checkers-board").classList.add("hidden");
-  document.getElementById("c4-board").classList.add("hidden");
-
-  if (gameName === "chess") {
-    document.getElementById("chess-board").classList.remove("hidden");
-    initChess();
-  } else if (gameName === "checkers") {
-    document.getElementById("checkers-board").classList.remove("hidden");
-    initCheckers();
-  } else if (gameName === "connect4") {
-    document.getElementById("c4-board").classList.remove("hidden");
-    initC4();
-  }
-  setStatus('Choose "Create Friend Link" or "Play vs Bot" to begin!');
-}
-
-function setStatus(msg) {
-  document.getElementById("status-banner").textContent = msg;
-}
-
-// ================= MULTIPLAYER (PEERJS) =================
-function createMultiplayerRoom() {
-  if (peer) peer.destroy();
-  gameMode = "p2p";
-  myPlayerNum = 1;
-  resetActiveGame();
-  setStatus("Creating room...");
-
-  const shortId = "hub-" + Math.random().toString(36).substring(2, 7);
-  peer = new Peer(shortId);
-
-  peer.on("open", (id) => {
-    const link = `${window.location.origin}${window.location.pathname}?game=${activeGame}&room=${id}`;
-    document.getElementById("share-url").value = link;
-    document.getElementById("invite-box").classList.remove("hidden");
-    setStatus("Waiting for your friend to open the link...");
-  });
-
-  peer.on("connection", (connection) => {
-    conn = connection;
-    setupConnectionHandlers();
-  });
-}
-
-function joinMultiplayerRoom(roomId) {
-  gameMode = "p2p";
-  myPlayerNum = 2;
-  setStatus("Connecting to friend's room...");
-  peer = new Peer();
-
-  peer.on("open", () => {
-    conn = peer.connect(roomId);
-    setupConnectionHandlers();
-  });
-}
-
-function setupConnectionHandlers() {
-  conn.on("open", () => {
-    conn.send({ type: "hello", name: nameInput.value });
-    resetActiveGame();
-    updateTurnBanner();
-  });
-
-  conn.on("data", (data) => {
-    if (data.type === "hello") {
-      opponentName = data.name;
-      updateTurnBanner();
-    } else if (data.type === "move") {
-      applyRemoteMove(data.payload);
-    } else if (data.type === "rematch") {
-      resetActiveGame();
-      updateTurnBanner();
-    }
-  });
-
-  conn.on("close", () => setStatus(`${opponentName} disconnected.`));
-}
-
-function copyInviteLink() {
-  const input = document.getElementById("share-url");
-  input.select();
-  navigator.clipboard.writeText(input.value);
-  setStatus("Link copied! Send it to your friend.");
-}
-
-function startBotGame() {
-  if (peer) { peer.destroy(); peer = null; }
-  document.getElementById("invite-box").classList.add("hidden");
-  gameMode = "bot";
-  myPlayerNum = 1;
-  opponentName = "PlayGrid Bot";
-  resetActiveGame();
-  updateTurnBanner();
-}
-
-function requestRematch() {
-  resetActiveGame();
-  updateTurnBanner();
-  if (gameMode === "p2p" && conn?.open) conn.send({ type: "rematch" });
-}
-
-function resetActiveGame() {
-  gameOver = false;
-  document.getElementById("rematch-btn").classList.add("hidden");
-  if (activeGame === "chess") initChess();
-  if (activeGame === "checkers") initCheckers();
-  if (activeGame === "connect4") initC4();
-}
-
-function applyRemoteMove(payload) {
-  if (activeGame === "chess") {
-    chessGame.move(payload);
-    renderChess();
-    checkChessEnd();
-  } else if (activeGame === "checkers") {
-    executeCheckerMove(payload.fromR, payload.fromC, payload.toR, payload.toC, false);
-  } else if (activeGame === "connect4") {
-    dropC4Disc(payload.col, c4Turn, false);
-  }
-}
-
-function updateTurnBanner() {
-  if (gameOver) return;
-  if (activeGame === "chess") {
-    const myColor = myPlayerNum === 1 ? "w" : "b";
-    setStatus(chessGame.turn() === myColor
-      ? `Your turn! (${myPlayerNum === 1 ? "White" : "Black"})`
-      : `Waiting for ${opponentName}...`);
-  } else if (activeGame === "checkers") {
-    setStatus(ckTurn === myPlayerNum
-      ? `Your turn! (${myPlayerNum === 1 ? "Red" : "Black"})`
-      : `Waiting for ${opponentName}...`);
-  } else if (activeGame === "connect4") {
-    setStatus(c4Turn === myPlayerNum
-      ? `Your turn! (${myPlayerNum === 1 ? "Red" : "Yellow"})`
-      : `Waiting for ${opponentName}...`);
-  }
-}
-
-// ================= 1. CHESS =================
-let chessGame = null;
-let selectedSq = null;
-const CHESS_ICONS = {
-  p: "♟", r: "♜", n: "♞", b: "♝", q: "♛", k: "♚",
-  P: "♙", R: "♖", N: "♘", B: "♗", Q: "♕", K: "♔"
+const PIECES = {
+  wk:"♔", wq:"♕", wr:"♖", wb:"♗", wn:"♘", wp:"♙",
+  bk:"♚", bq:"♛", br:"♜", bb:"♝", bn:"♞", bp:"♟"
 };
 
-function initChess() {
-  chessGame = new Chess();
-  selectedSq = null;
-  renderChess();
-}
+const VALUES = {
+  p:100, n:320, b:335, r:500, q:900, k:20000
+};
 
-function renderChess() {
-  const boardEl = document.getElementById("chess-board");
-  boardEl.innerHTML = "";
-  const state = chessGame.board();
-  const validTargets = selectedSq
-    ? chessGame.moves({ square: selectedSq, verbose: true }).map(m => m.to)
-    : new Array();
+let username = localStorage.getItem("gamehub_username") || "Guest";
+let mode = "bot";
+let playerColor = "w";
+let difficulty = 2;
+let selectedSquare = null;
+let legalTargets = [];
+let flipped = false;
+let botThinking = false;
+let onlineConnected = false;
+let myOnlineColor = null;
+let peer = null;
+let connection = null;
+let lastMove = null;
+let gameFinished = false;
 
-  const rows = myPlayerNum === 1 ? new Array(0,1,2,3,4,5,6,7) : new Array(7,6,5,4,3,2,1,0);
-  const cols = myPlayerNum === 1 ? new Array(0,1,2,3,4,5,6,7) : new Array(7,6,5,4,3,2,1,0);
+$("usernameDisplay").textContent = username;
+$("myName").textContent = username;
 
-  for (const r of rows) {
-    for (const c of cols) {
-      const sqName = String.fromCharCode(97 + c) + (8 - r);
-      const sq = document.createElement("div");
-      sq.className = "sq " + ((r + c) % 2 === 0 ? "light" : "dark");
-      if (selectedSq === sqName) sq.classList.add("selected");
-      if (validTargets.includes(sqName)) sq.classList.add("valid-target");
+function renderBoard() {
+  const board = game.board();
+  boardElement.innerHTML = "";
 
-      const piece = state.at(r).at(c);
-      if (piece) {
-        const span = document.createElement("span");
-        span.className = "chess-piece " + (piece.color === "w" ? "white" : "black");
-        const key = piece.color === "w" ? piece.type.toUpperCase() : piece.type;
-        span.textContent = CHESS_ICONS[key];
-        sq.appendChild(span);
+  for (let dr = 0; dr < 8; dr++) {
+    for (let dc = 0; dc < 8; dc++) {
+      const row = flipped ? 7 - dr : dr;
+      const col = flipped ? 7 - dc : dc;
+      const name = "abcdefgh"[col] + (8-row);
+      const piece = board[row][col];
+
+      const square = document.createElement("button");
+      square.className = "square " +
+        ((row + col) % 2 === 0 ? "light" : "dark");
+
+      square.dataset.square = name;
+      square.textContent = piece
+        ? PIECES[piece.color + piece.type]
+        : "";
+
+      square.style.color = piece && piece.color === "w"
+        ? "#fff" : "#111";
+
+      if (selectedSquare === name)
+        square.classList.add("selected");
+
+      if (legalTargets.includes(name)) {
+        square.classList.add("legal");
+        if (piece) square.classList.add("capture");
       }
 
-      sq.onclick = () => handleChessClick(sqName);
-      boardEl.appendChild(sq);
-    }
-  }
-}
+      if (lastMove &&
+          (lastMove.from === name || lastMove.to === name))
+        square.classList.add("last-move");
 
-function handleChessClick(sqName) {
-  if (gameOver || !gameMode) return;
-  if (gameMode === "p2p" && (!conn || !conn.open)) return;
-
-  const myColor = myPlayerNum === 1 ? "w" : "b";
-  if (chessGame.turn() !== myColor) return;
-
-  if (selectedSq) {
-    const moveObj = { from: selectedSq, to: sqName, promotion: "q" };
-    const result = chessGame.move(moveObj);
-    selectedSq = null;
-    if (result) {
-      renderChess();
-      if (gameMode === "p2p" && conn?.open) conn.send({ type: "move", payload: moveObj });
-      if (!checkChessEnd() && gameMode === "bot") {
-        setTimeout(makeChessBotMove, 400);
-      }
-      return;
+      square.addEventListener("click", () => handleSquareClick(name));
+      boardElement.appendChild(square);
     }
   }
 
-  const piece = chessGame.get(sqName);
-  if (piece && piece.color === myColor) {
-    selectedSq = sqName;
-  } else {
-    selectedSq = null;
-  }
-  renderChess();
+  updateInformation();
 }
 
-function makeChessBotMove() {
-  if (gameOver) return;
-  const moves = chessGame.moves({ verbose: true });
-  if (moves.length === 0) return;
-  const captures = moves.filter(m => m.captured);
-  const pick = captures.length > 0
-    ? captures.at(Math.floor(Math.random() * captures.length))
-    : moves.at(Math.floor(Math.random() * moves.length));
-  chessGame.move(pick);
-  renderChess();
-  checkChessEnd();
-}
+function canPlay() {
+  if (gameFinished || game.game_over()) return false;
 
-function checkChessEnd() {
-  if (chessGame.in_checkmate()) {
-    gameOver = true;
-    const myColor = myPlayerNum === 1 ? "w" : "b";
-    setStatus(chessGame.turn() !== myColor ? "Checkmate! You win! 🎉" : `Checkmate! ${opponentName} wins!`);
-    document.getElementById("rematch-btn").classList.remove("hidden");
-    return true;
-  }
-  if (chessGame.in_draw()) {
-    gameOver = true;
-    setStatus("Game ended in a draw!");
-    document.getElementById("rematch-btn").classList.remove("hidden");
-    return true;
-  }
-  updateTurnBanner();
+  if (mode === "bot")
+    return game.turn() === playerColor && !botThinking;
+
+  if (mode === "online")
+    return onlineConnected && game.turn() === myOnlineColor;
+
   return false;
 }
 
-// ================= 2. CHECKERS =================
-let ckBoard = new Array();
-let ckTurn = 1;
-let ckSelected = null;
+function handleSquareClick(square) {
+  if (!canPlay()) return;
 
-function initCheckers() {
-  ckTurn = 1;
-  ckSelected = null;
-  ckBoard = Array.from({ length: 8 }, () => Array(8).fill(0));
-  for (let r = 0; r < 8; r++) {
-    for (let c = 0; c < 8; c++) {
-      if ((r + c) % 2 === 1) {
-        if (r < 3) ckBoard.at(r)[c] = 2;
-        if (r > 4) ckBoard.at(r)[c] = 1;
-      }
+  const piece = game.get(square);
+
+  if (selectedSquare && legalTargets.includes(square)) {
+    const candidates = game.moves({
+      square: selectedSquare,
+      verbose: true
+    }).filter(m => m.to === square);
+
+    let promotion = "q";
+
+    if (candidates.some(m => m.promotion)) {
+      const choice = (prompt("Promote to Q, R, B or N:", "q") || "q").toLowerCase();
+      promotion = ["q","r","b","n"].includes(choice) ? choice : "q";
     }
+
+    const move = game.move({
+      from: selectedSquare,
+      to: square,
+      promotion
+    });
+
+    selectedSquare = null;
+    legalTargets = [];
+
+    if (move) finishMove(move);
+    return;
   }
-  renderCheckers();
+
+  if (piece && piece.color === game.turn()) {
+    selectedSquare = square;
+    legalTargets = game.moves({
+      square,
+      verbose: true
+    }).map(m => m.to);
+  } else {
+    selectedSquare = null;
+    legalTargets = [];
+  }
+
+  renderBoard();
 }
 
-function renderCheckers() {
-  const boardEl = document.getElementById("checkers-board");
-  boardEl.innerHTML = "";
-  const validMoves = ckSelected ? getCheckerMoves(ckSelected.r, ckSelected.c) : new Array();
+function finishMove(move) {
+  lastMove = { from: move.from, to: move.to };
+  renderBoard();
+  updateStatus();
 
-  const rows = myPlayerNum === 1 ? new Array(0,1,2,3,4,5,6,7) : new Array(7,6,5,4,3,2,1,0);
-  const cols = myPlayerNum === 1 ? new Array(0,1,2,3,4,5,6,7) : new Array(7,6,5,4,3,2,1,0);
+  if (mode === "online" && connection && onlineConnected) {
+    connection.send({
+      type: "move",
+      move: {
+        from: move.from,
+        to: move.to,
+        promotion: move.promotion || "q"
+      }
+    });
+  }
 
-  for (const r of rows) {
+  if (mode === "bot" &&
+      !game.game_over() &&
+      game.turn() !== playerColor) {
+    setTimeout(makeBotMove, 350);
+  }
+}
+
+function updateInformation() {
+  $("turnDisplay").textContent =
+    game.turn() === "w" ? "White" : "Black";
+
+  $("moveCount").textContent =
+    Math.ceil(game.history().length / 2);
+
+  $("opponentType").textContent =
+    mode === "bot" ? "Computer" :
+    onlineConnected ? "Friend" : "Waiting";
+
+  $("myName").textContent = username;
+  $("opponentName").textContent =
+    mode === "bot" ? "Computer" :
+    onlineConnected ? "Friend" : "Waiting for friend";
+
+  const whiteCaptured = [];
+  const blackCaptured = [];
+
+  game.history({verbose:true}).forEach(move => {
+    if (!move.captured) return;
+    const symbol = PIECES[
+      (move.color === "w" ? "b" : "w") + move.captured
+    ];
+
+    (move.color === "w" ? whiteCaptured : blackCaptured)
+      .push(symbol);
+  });
+
+  $("myCaptured").textContent =
+    (playerColor === "w" ? whiteCaptured : blackCaptured).join(" ");
+
+  $("opponentCaptured").textContent =
+    (playerColor === "w" ? blackCaptured : whiteCaptured).join(" ");
+}
+
+function updateStatus() {
+  let message;
+
+  if (game.in_checkmate()) {
+    message = "Checkmate! " +
+      (game.turn() === "w" ? "Black" : "White") + " wins!";
+    gameFinished = true;
+  } else if (game.in_draw()) {
+    message = "Game over! Draw.";
+    gameFinished = true;
+  } else if (game.in_check()) {
+    message = "Check! " +
+      (game.turn() === "w" ? "White" : "Black") + " to move.";
+  } else {
+    message = (game.turn() === "w" ? "White" : "Black") + " to move.";
+  }
+
+  $("gameStatus").textContent = message;
+  updateInformation();
+}
+
+function evaluateBoard(color) {
+  let score = 0;
+
+  game.board().forEach(row => {
+    row.forEach(piece => {
+      if (!piece) return;
+
+      const value = VALUES[piece.type];
+      score += piece.color === color ? value : -value;
+    });
+  });
+
+  return score;
+}
+
+function minimax(depth, alpha, beta, color) {
+  if (game.in_checkmate())
+    return game.turn() === color ? -100000-depth : 100000+depth;
+
+  if (depth === 0 || game.game_over())
+    return evaluateBoard(color);
+
+  const moves = game.moves({verbose:true});
+  const maximizing = game.turn() === color;
+  let best = maximizing ? -Infinity : Infinity;
+
+  for (const move of moves) {
+    game.move({
+      from:move.from,
+      to:move.to,
+      promotion:move.promotion || "q"
+    });
+
+    const score = minimax(depth-1, alpha, beta, color);
+    game.undo();
+
+    if (maximizing) {
+      best = Math.max(best, score);
+      alpha = Math.max(alpha,best);
+    } else {
+      best = Math.min(best,score);
+      beta = Math.min(beta,best);
+    }
+
+    if (beta <= alpha) break;
+  }
+
+  return best;
+}
+
+function makeBotMove() {
+  if (mode !== "bot" || game.game_over() ||
+      game.turn() === playerColor) return;
+
+  botThinking = true;
+  renderBoard();
+
+  const color = game.turn();
+  const moves = game.moves({verbose:true});
+  let bestMove = null;
+  let bestScore = -Infinity;
+
+  moves.sort(() => Math.random() - 0.5);
+
+  moves.forEach(move => {
+    game.move({
+      from:move.from,
+      to:move.to,
+      promotion:move.promotion || "q"
+    });
+
+    const score = minimax(
+      difficulty-1,-Infinity,Infinity,color
+    );
+
+    game.undo();
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestMove = move;
+    }
+  });
+
+  if (bestMove) {
+    const move = game.move({
+      from:bestMove.from,
+      to:bestMove.to,
+      promotion:bestMove.promotion || "q"
+    });
+
+    lastMove = {from:move.from,to:move.to};
+  }
+
+  botThinking = false;
+  renderBoard();
+  updateStatus();
+}
+
+function startBotGame() {
+  closeOnlineConnection();
+
+  mode = "bot";
+  difficulty = Number($("difficulty").value);
+  playerColor = $("playerColor").value;
+  flipped = playerColor === "b";
+
+  game.reset();
+  selectedSquare = null;
+  legalTargets = [];
+  lastMove = null;
+  gameFinished = false;
+  botThinking = false;
+
+  $("onlinePanel").hidden = true;
+  $("botSettings").hidden = false;
+
+  renderBoard();
+  updateStatus();
+
+  if (playerColor === "b")
+    setTimeout(makeBotMove,400);
+}
+
+function closeOnlineConnection() {
+  onlineConnected = false;
+  myOnlineColor = null;
+  connection = null;
+
+  if (peer) {
+    peer.destroy();
+    peer = null;
+  }
+}
+
+function setupConnection(conn) {
+  connection = conn;
+
+  conn.on("open", () => {
+    onlineConnected = true;
+    $("connectionStatus").textContent = "Connected!";
+
+    if (myOnlineColor === "w") {
+      conn.send({type:"initial",fen:game.fen()});
+    }
+
+    renderBoard();
+  });
+
+  conn.on("data", data => {
+    if (data.type === "initial" && myOnlineColor === "b") {
+      if (!game.load(data.fen)) return;
+      renderBoard();
+      updateStatus();
+    }
+
+    if (data.type === "move") {
+      if (gameFinished || game.turn() === myOnlineColor) return;
+
+      const move = game.move(data.move);
+      if (!move) return;
+
+      lastMove = {from:move.from,to:move.to};
+      renderBoard();
+      updateStatus();
+    }
+
+    if (data.type === "resign") {
+      gameFinished = true;
+      $("gameStatus").textContent = "Your opponent resigned. You win!";
+    }
+
+    if (data.type === "restart") {
+      game.reset();
+      lastMove = null;
+      gameFinished = false;
+      renderBoard();
+      updateStatus();
+    }
+  });
+
+  conn.on("close", () => {
+    onlineConnected = false;
+    $("connectionStatus").textContent = "Friend disconnected.";
+    renderBoard();
+  });
+}
+
+function createRoom() {
+  closeOnlineConnection();
+
+  mode = "online";
+  myOnlineColor = "w";
+  playerColor = "w";
+  flipped = false;
+
+  game.reset();
+  lastMove = null;
+  gameFinished = false;
+
+  const id = "chess-" + Math.random().toString(36).slice(2,12);
+
+  $("roomInfo").hidden = false;
+  $("roomInput").value = id;
+  $("inviteLink").value =
+    location.origin + location.pathname + "?room=" + encodeURIComponent(id);
+
+  $("connectionStatus").textContent = "Creating room...";
+
+  peer = new Peer(id);
+
+  peer.on("open", () => {
+    $("connectionStatus").textContent = "Waiting for friend...";
+    renderBoard();
+  });
+
+  peer.on("connection", conn => {
+    if (connection && connection.open) {
+      conn.close();
+      return;
+    }
+    setupConnection(conn);
+  });
+
+  peer.on("error", error => {
+    $("connectionStatus").textContent = "Room error: " + error.type;
+  });
+
+  renderBoard();
+}
+
+function joinRoom(id) {
+  id = id.trim();
+  if (!id) return alert("Enter a room ID.");
+
+  closeOnlineConnection();
+
+  mode = "online";
+  myOnlineColor = "b";
+  playerColor = "b";
+  flipped = true;
+
+  game.reset();
+  lastMove = null;
+  gameFinished = false;
+
+  $("roomInfo").hidden = false;
+  $("roomInput").value = id;
+  $("connectionStatus").textContent = "Connecting...";
+
+  peer = new Peer();
+
+  peer.on("open", () => {
+    setupConnection(peer.connect(id,{reliable:true}));
+  });
+
+  peer.on("error", error => {
+    $("connectionStatus").textContent = "Connection error: " + error.type;
+  });
+
+  renderBoard();
+}
+
+$("changeNameBtn").onclick = () => {
+  const name = prompt("Enter username:",username);
+  if (name && name.trim()) {
+    username = name.trim().slice(0,20);
+    localStorage.setItem("gamehub_username",username);
+    $("usernameDisplay").textContent = username;
+    $("myName").textContent = username;
+  }
+};
+
+$("gameMode").onchange = event => {
+  closeOnlineConnection();
+  mode = event.target.value;
+
+  $("botSettings").hidden = mode !== "bot";
+  $("onlinePanel").hidden = mode !== "online";
+
+  renderBoard();
+};
+
+$("startBotBtn").onclick = startBotGame;
+$("createRoomBtn").onclick = createRoom;
+
+$("joinRoomBtn").onclick = () => {
+  joinRoom($("roomInput").value);
+};
+
+$("copyLinkBtn").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($("inviteLink").value);
+    $("copyLinkBtn").textContent = "Copied!";
+  } catch {
+    $("inviteLink").select();
+    document.execCommand("copy");
+  }
+};
+
+$("flipBtn").onclick = () => {
+  flipped = !flipped;
+  renderBoard();
+};
+
+$("newGameBtn").onclick = () => {
+  if (mode === "bot") {
+    startBotGame();
+  } else if (onlineConnected && myOnlineColor === "w") {
+    game.reset();
+    gameFinished = false;
+    lastMove = null;
+    connection.send({type:"restart"});
+    renderBoard();
+    updateStatus();
+  } else {
+    alert("The room creator must restart the online game.");
+  }
+};
+
+$("undoBtn").onclick = () => {
+  if (mode === "online") return alert("Undo is unavailable online.");
+  if (botThinking) return;
+
+  game.undo();
+
+  if (game.history().length && game.turn() !== playerColor)
+    game.undo();
+
+  gameFinished = false;
+  lastMove = null;
+  selectedSquare = null;
+  legalTargets = [];
+
+  renderBoard();
+  updateStatus();
+};
+
+$("resignBtn").onclick = () => {
+  if (gameFinished) return;
+  if (!confirm("Resign this game?")) return;
+
+  gameFinished = true;
+
+  if (mode === "online" && connection && onlineConnected)
+    connection.send({type:"resign"});
+
+  $("gameStatus").textContent = "You resigned. Game over.";
+};
+
+function initialize() {
+  renderBoard();
+  updateStatus();
+
+  const room = new URLSearchParams(location.search).get("room");
+
+  if (room) {
+    $("gameMode").value = "online";
+    $("botSettings").hidden = true;
+    $("onlinePanel").hidden = false;
+    joinRoom(room);
+  } else {
+    startBotGame();
+  }
+}
+
+initialize();
