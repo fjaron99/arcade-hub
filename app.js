@@ -80,7 +80,7 @@ function makeBotMove() {
   if (validCols.length === 0) return;
 
   let chosenCol = validCols[Math.floor(Math.random() * validCols.length)];
-  const checkOrder =;
+  const checkOrder = new Array(2, 1);
   for (const player of checkOrder) {
     for (const c of validCols) {
       const r = getAvailableRow(c);
