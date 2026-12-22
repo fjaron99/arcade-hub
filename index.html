@@ -1,86 +1,150 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PlayGrid - Free Online Multiplayer Browser Games</title>
-  <link rel="stylesheet" href="style.css" />
-  <script src="https://unpkg.com"></script>
-  <script src="https://cloudflare.com"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111827">
+  <title>Game Hub - Chess Online</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="navbar">
-    <div class="logo" onclick="showHub()">🎲 PlayGrid</div>
-    <div class="player-badge">
-      <span>Playing as:</span>
-      <input type="text" id="username-input" maxlength="16" />
-    </div>
-  </header>
 
-  <main id="hub-view" class="container">
-    <section class="hero">
-      <h1>Online multiplayer games. With friends. Right now.</h1>
-      <p>Share a link, jump into a room, and start playing. No signup needed.</p>
-    </section>
+<header class="topbar">
+  <a class="brand" href="./">🎮 Game Hub</a>
+  <div class="user-area">
+    <span id="usernameDisplay">Guest</span>
+    <button id="changeNameBtn" class="small-btn">Change name</button>
+  </div>
+</header>
 
-    <h2>Pick a multiplayer game</h2>
-    <div class="game-grid">
-      <div class="game-card" onclick="openGame('chess')">
-        <div class="card-thumb chess-thumb">♟️</div>
-        <div class="card-info">
-          <h3>Chess Online</h3>
-          <p>2 Players • Classic Strategy</p>
-          <button class="btn-primary">PLAY NOW</button>
-        </div>
-      </div>
+<main class="container">
 
-      <div class="game-card" onclick="openGame('checkers')">
-        <div class="card-thumb checkers-thumb">🔴⚫</div>
-        <div class="card-info">
-          <h3>Checkers Online</h3>
-          <p>2 Players • Board Game</p>
-          <button class="btn-primary">PLAY NOW</button>
-        </div>
-      </div>
-
-      <div class="game-card" onclick="openGame('connect4')">
-        <div class="card-thumb c4-thumb">🔴🟡</div>
-        <div class="card-info">
-          <h3>4 in a Row</h3>
-          <p>2 Players • Strategy</p>
-          <button class="btn-primary">PLAY NOW</button>
-        </div>
-      </div>
-    </div>
-  </main>
-
-  <section id="game-view" class="container hidden">
-    <div class="game-header">
-      <button class="btn-secondary" onclick="showHub()">← All Games</button>
-      <h2 id="active-game-title">Game</h2>
-      <div class="mode-controls">
-        <button class="btn-primary" onclick="createMultiplayerRoom()">Create Friend Link</button>
-        <button class="btn-secondary" onclick="startBotGame()">Play vs Bot</button>
-      </div>
-    </div>
-
-    <div id="invite-box" class="invite-box hidden">
-      <span>Send this link to a friend:</span>
-      <input type="text" id="share-url" readonly />
-      <button class="btn-primary" onclick="copyInviteLink()">Copy Link</button>
-    </div>
-
-    <div id="status-banner" class="status-banner">Choose "Create Friend Link" or "Play vs Bot" to begin!</div>
-
-    <div id="chess-board" class="grid-8x8 hidden"></div>
-    <div id="checkers-board" class="grid-8x8 hidden"></div>
-    <div id="c4-board" class="c4-board hidden"></div>
-
-    <div class="game-footer">
-      <button id="rematch-btn" class="btn-primary hidden" onclick="requestRematch()">Play Again</button>
-    </div>
+  <section class="welcome">
+    <h1>Chess Online</h1>
+    <p>Challenge a bot or invite a friend to play.</p>
+    <a href="./" class="back-link">← Back to Game Hub</a>
   </section>
 
-  <script src="app.js"></script>
+  <section class="game-layout">
+
+    <div class="board-section">
+
+      <div class="player-bar">
+        <span id="opponentName">Opponent</span>
+        <span id="opponentCaptured" class="captured"></span>
+      </div>
+
+      <div id="chessboard" class="chessboard"
+           aria-label="Interactive chessboard"></div>
+
+      <div class="player-bar">
+        <span id="myName">Guest</span>
+        <span id="myCaptured" class="captured"></span>
+      </div>
+
+      <div class="game-status" id="gameStatus">
+        Choose a game mode to begin.
+      </div>
+
+      <div class="board-controls">
+        <button id="undoBtn" class="secondary-btn">Undo</button>
+        <button id="flipBtn" class="secondary-btn">Flip board</button>
+        <button id="resignBtn" class="secondary-btn">Resign</button>
+        <button id="newGameBtn" class="primary-btn">New game</button>
+      </div>
+
+    </div>
+
+    <aside class="sidebar">
+
+      <section class="panel">
+        <h2>Game mode</h2>
+
+        <label for="gameMode">Opponent</label>
+        <select id="gameMode">
+          <option value="bot">Play against Bot</option>
+          <option value="online">Play with Friend</option>
+        </select>
+
+        <div id="botSettings">
+          <label for="difficulty">Bot difficulty</label>
+          <select id="difficulty">
+            <option value="1">Easy</option>
+            <option value="2" selected>Medium</option>
+            <option value="3">Hard</option>
+          </select>
+
+          <label for="playerColor">Play as</label>
+          <select id="playerColor">
+            <option value="w">White</option>
+            <option value="b">Black</option>
+          </select>
+          <button id="startBotBtn" class="primary-btn full-btn">
+            Start Bot Game
+          </button>
+        </div>
+      </section>
+
+      <section class="panel" id="onlinePanel" hidden>
+        <h2>Friend multiplayer</h2>
+
+        <p class="muted">
+          Create a room and send the invitation link to your friend.
+        </p>
+
+        <button id="createRoomBtn" class="primary-btn full-btn">
+          Create Friend Room
+        </button>
+
+        <div class="separator">OR</div>
+
+        <label for="roomInput">Enter room ID</label>
+        <input id="roomInput" placeholder="Paste friend's room ID">
+
+        <button id="joinRoomBtn" class="secondary-btn full-btn">
+          Join Room
+        </button>
+
+        <div id="roomInfo" class="room-info" hidden>
+          <p>Share this invitation link:</p>
+          <input id="inviteLink" readonly>
+          <button id="copyLinkBtn" class="primary-btn full-btn">
+            Copy Invitation Link
+          </button>
+          <p id="connectionStatus" class="muted">
+            Waiting for friend...
+          </p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Game information</h2>
+        <div class="info-row">
+          <span>Turn</span>
+          <strong id="turnDisplay">White</strong>
+        </div>
+        <div class="info-row">
+          <span>Moves</span>
+          <strong id="moveCount">0</strong>
+        </div>
+        <div class="info-row">
+          <span>Opponent</span>
+          <strong id="opponentType">Bot</strong>
+        </div>
+      </section>
+
+    </aside>
+  </section>
+</main>
+
+<footer>
+  Game Hub · Free browser games · No registration required
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="app.js"></script>
+
 </body>
 </html>
