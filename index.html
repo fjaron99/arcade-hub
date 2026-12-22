@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ArcadeHub - Free Multiplayer Browser Games</title>
+  <title>ArcadeHub - Free Online Multiplayer Browser Games</title>
   <link rel="stylesheet" href="style.css" />
   <script src="https://unpkg.com"></script>
+  <script src="https://cloudflare.com"></script>
 </head>
 <body>
   <header class="navbar">
@@ -16,6 +17,7 @@
     </div>
   </header>
 
+  <!-- HUB VIEW -->
   <main id="hub-view" class="container">
     <section class="hero">
       <h1>Online multiplayer games. With friends. Right now.</h1>
@@ -24,6 +26,24 @@
 
     <h2>Pick a multiplayer game</h2>
     <div class="game-grid">
+      <div class="game-card" onclick="openGame('chess')">
+        <div class="card-thumb chess-thumb">♟️</div>
+        <div class="card-info">
+          <h3>Chess Online</h3>
+          <p>2 Players • Classic Strategy</p>
+          <button class="btn-primary">PLAY NOW</button>
+        </div>
+      </div>
+
+      <div class="game-card" onclick="openGame('checkers')">
+        <div class="card-thumb checkers-thumb">🔴⚫</div>
+        <div class="card-info">
+          <h3>Checkers Online</h3>
+          <p>2 Players • Board Game</p>
+          <button class="btn-primary">PLAY NOW</button>
+        </div>
+      </div>
+
       <div class="game-card" onclick="openGame('connect4')">
         <div class="card-thumb c4-thumb">🔴🟡</div>
         <div class="card-info">
@@ -32,31 +52,14 @@
           <button class="btn-primary">PLAY NOW</button>
         </div>
       </div>
-
-      <div class="game-card disabled">
-        <div class="card-thumb">🎱</div>
-        <div class="card-info">
-          <h3>8 Ball Pool</h3>
-          <p>Coming Soon</p>
-          <button class="btn-secondary" disabled>SOON</button>
-        </div>
-      </div>
-
-      <div class="game-card disabled">
-        <div class="card-thumb">🃏</div>
-        <div class="card-info">
-          <h3>UNO-Style Cards</h3>
-          <p>Coming Soon</p>
-          <button class="btn-secondary" disabled>SOON</button>
-        </div>
-      </div>
     </div>
   </main>
 
+  <!-- GAME VIEW -->
   <section id="game-view" class="container hidden">
     <div class="game-header">
       <button class="btn-secondary" onclick="showHub()">← All Games</button>
-      <h2 id="active-game-title">4 in a Row</h2>
+      <h2 id="active-game-title">Game</h2>
       <div class="mode-controls">
         <button class="btn-primary" onclick="createMultiplayerRoom()">Create Friend Link</button>
         <button class="btn-secondary" onclick="startBotGame()">Play vs Bot</button>
@@ -71,7 +74,10 @@
 
     <div id="status-banner" class="status-banner">Choose "Create Friend Link" or "Play vs Bot" to begin!</div>
 
-    <div id="c4-board" class="c4-board"></div>
+    <!-- DYNAMIC GAME BOARDS -->
+    <div id="chess-board" class="grid-8x8 hidden"></div>
+    <div id="checkers-board" class="grid-8x8 hidden"></div>
+    <div id="c4-board" class="c4-board hidden"></div>
 
     <div class="game-footer">
       <button id="rematch-btn" class="btn-primary hidden" onclick="requestRematch()">Play Again</button>
