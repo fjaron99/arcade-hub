@@ -16,11 +16,6 @@ const games = [
 const START_FEN =
   "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
-const PIECES = {
-  K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙",
-  k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟"
-};
-
 const KNIGHT_DIRS = [-33, -31, -18, -14, 14, 18, 31, 33];
 const BISHOP_DIRS = [-17, -15, 15, 17];
 const ROOK_DIRS = [-16, -1, 1, 16];
@@ -53,10 +48,14 @@ function parseFEN(fen) {
   const [placement, activeColor, castlingRights, enPassant, halfmoveText, fullmoveText] = fields;
   const rows = placement.split("/");
   const board = Array(128).fill(".");
+  const halfmove = Number(halfmoveText);
+  const fullmove = Number(fullmoveText);
   const validCounters =
     /^\d+$/.test(halfmoveText) &&
     /^\d+$/.test(fullmoveText) &&
-    Number(fullmoveText) >= 1;
+    Number.isSafeInteger(halfmove) &&
+    Number.isSafeInteger(fullmove) &&
+    fullmove >= 1;
 
   const validEnPassant =
     enPassant === "-" ||
@@ -94,3 +93,4 @@ function parseFEN(fen) {
   });
 
   if (
+    board.filter(piece => piece === "K").length !== 1 ||
