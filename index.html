@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArcadeHub - Free Multiplayer Browser Games</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com"></script>
+</head>
+<body>
+  <header class="navbar">
+    <div class="logo" onclick="showHub()">🎮 ArcadeHub</div>
+    <div class="player-badge">
+      <span>Playing as:</span>
+      <input type="text" id="username-input" maxlength="16" />
+    </div>
+  </header>
+
+  <main id="hub-view" class="container">
+    <section class="hero">
+      <h1>Online multiplayer games. With friends. Right now.</h1>
+      <p>Share a link, jump into a room, and start playing. No signup needed.</p>
+    </section>
+
+    <h2>Pick a multiplayer game</h2>
+    <div class="game-grid">
+      <div class="game-card" onclick="openGame('connect4')">
+        <div class="card-thumb c4-thumb">🔴🟡</div>
+        <div class="card-info">
+          <h3>4 in a Row</h3>
+          <p>2 Players • Strategy</p>
+          <button class="btn-primary">PLAY NOW</button>
+        </div>
+      </div>
+
+      <div class="game-card disabled">
+        <div class="card-thumb">🎱</div>
+        <div class="card-info">
+          <h3>8 Ball Pool</h3>
+          <p>Coming Soon</p>
+          <button class="btn-secondary" disabled>SOON</button>
+        </div>
+      </div>
+
+      <div class="game-card disabled">
+        <div class="card-thumb">🃏</div>
+        <div class="card-info">
+          <h3>UNO-Style Cards</h3>
+          <p>Coming Soon</p>
+          <button class="btn-secondary" disabled>SOON</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <section id="game-view" class="container hidden">
+    <div class="game-header">
+      <button class="btn-secondary" onclick="showHub()">← All Games</button>
+      <h2 id="active-game-title">4 in a Row</h2>
+      <div class="mode-controls">
+        <button class="btn-primary" onclick="createMultiplayerRoom()">Create Friend Link</button>
+        <button class="btn-secondary" onclick="startBotGame()">Play vs Bot</button>
+      </div>
+    </div>
+
+    <div id="invite-box" class="invite-box hidden">
+      <span>Send this link to a friend:</span>
+      <input type="text" id="share-url" readonly />
+      <button class="btn-primary" onclick="copyInviteLink()">Copy Link</button>
+    </div>
+
+    <div id="status-banner" class="status-banner">Choose "Create Friend Link" or "Play vs Bot" to begin!</div>
+
+    <div id="c4-board" class="c4-board"></div>
+
+    <div class="game-footer">
+      <button id="rematch-btn" class="btn-primary hidden" onclick="requestRematch()">Play Again</button>
+    </div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
