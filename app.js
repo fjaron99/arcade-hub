@@ -1,18 +1,16 @@
-let activeGame = null; // 'chess' | 'checkers' | 'connect4'
-let gameMode = null;   // 'bot' | 'p2p'
-let myPlayerNum = 1;   // 1 = Host/White/Red, 2 = Guest/Black/Yellow
+let activeGame = null;
+let gameMode = null;
+let myPlayerNum = 1;
 let gameOver = false;
 
 let peer = null;
 let conn = null;
 let opponentName = "Opponent";
 
-// Username setup
 const nameInput = document.getElementById("username-input");
 nameInput.value = localStorage.getItem("hub_username") || `Guest_${Math.floor(1000 + Math.random() * 9000)}`;
 nameInput.addEventListener("change", () => localStorage.setItem("hub_username", nameInput.value));
 
-// Auto-join if opened from shared link (?game=...&room=...)
 window.addEventListener("DOMContentLoaded", () => {
   const params = new URLSearchParams(window.location.search);
   const game = params.get("game");
@@ -135,7 +133,7 @@ function startBotGame() {
   document.getElementById("invite-box").classList.add("hidden");
   gameMode = "bot";
   myPlayerNum = 1;
-  opponentName = "ArcadeBot";
+  opponentName = "PlayGrid Bot";
   resetActiveGame();
   updateTurnBanner();
 }
@@ -204,11 +202,10 @@ function renderChess() {
   const state = chessGame.board();
   const validTargets = selectedSq
     ? chessGame.moves({ square: selectedSq, verbose: true }).map(m => m.to)
-    : [];
+    : new Array();
 
-  // Flip board for Black player
-  const rows = myPlayerNum === 1 ? [0,1,2,3,4,5,6,7] :;
-  const cols = myPlayerNum === 1 ? [0,1,2,3,4,5,6,7] :;
+  const rows = myPlayerNum === 1 ? new Array(0,1,2,3,4,5,6,7) : new Array(7,6,5,4,3,2,1,0);
+  const cols = myPlayerNum === 1 ? new Array(0,1,2,3,4,5,6,7) : new Array(7,6,5,4,3,2,1,0);
 
   for (const r of rows) {
     for (const c of cols) {
@@ -218,7 +215,7 @@ function renderChess() {
       if (selectedSq === sqName) sq.classList.add("selected");
       if (validTargets.includes(sqName)) sq.classList.add("valid-target");
 
-      const piece = state[r][c];
+      const piece = state.at(r).at(c);
       if (piece) {
         const span = document.createElement("span");
         span.className = "chess-piece " + (piece.color === "w" ? "white" : "black");
@@ -269,8 +266,8 @@ function makeChessBotMove() {
   if (moves.length === 0) return;
   const captures = moves.filter(m => m.captured);
   const pick = captures.length > 0
-    ? captures[Math.floor(Math.random() * captures.length)]
-    : moves[Math.floor(Math.random() * moves.length)];
+    ? captures.at(Math.floor(Math.random() * captures.length))
+    : moves.at(Math.floor(Math.random() * moves.length));
   chessGame.move(pick);
   renderChess();
   checkChessEnd();
@@ -295,8 +292,8 @@ function checkChessEnd() {
 }
 
 // ================= 2. CHECKERS =================
-let ckBoard = [];
-let ckTurn = 1; // 1 = Red, 2 = Black
+let ckBoard = new Array();
+let ckTurn = 1;
 let ckSelected = null;
 
 function initCheckers() {
@@ -306,8 +303,8 @@ function initCheckers() {
   for (let r = 0; r < 8; r++) {
     for (let c = 0; c < 8; c++) {
       if ((r + c) % 2 === 1) {
-        if (r < 3) ckBoard[r][c] = 2; // Black top
-        if (r > 4) ckBoard[r][c] = 1; // Red bottom
+        if (r < 3) ckBoard.at(r)[c] = 2;
+        if (r > 4) ckBoard.at(r)[c] = 1;
       }
     }
   }
@@ -317,5 +314,9 @@ function initCheckers() {
 function renderCheckers() {
   const boardEl = document.getElementById("checkers-board");
   boardEl.innerHTML = "";
-  const validMoves = ckSelected ? getCheckerMoves(ckSelected.r, ckSelected.c) : [];
+  const validMoves = ckSelected ? getCheckerMoves(ckSelected.r, ckSelected.c) : new Array();
 
+  const rows = myPlayerNum === 1 ? new Array(0,1,2,3,4,5,6,7) : new Array(7,6,5,4,3,2,1,0);
+  const cols = myPlayerNum === 1 ? new Array(0,1,2,3,4,5,6,7) : new Array(7,6,5,4,3,2,1,0);
+
+  for (const r of rows) {
