@@ -3,21 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ArcadeHub - Free Online Multiplayer Browser Games</title>
+  <title>PlayGrid - Free Online Multiplayer Browser Games</title>
   <link rel="stylesheet" href="style.css" />
   <script src="https://unpkg.com"></script>
   <script src="https://cloudflare.com"></script>
 </head>
 <body>
   <header class="navbar">
-    <div class="logo" onclick="showHub()">🎮 ArcadeHub</div>
+    <div class="logo" onclick="showHub()">🎲 PlayGrid</div>
     <div class="player-badge">
       <span>Playing as:</span>
       <input type="text" id="username-input" maxlength="16" />
     </div>
   </header>
 
-  <!-- HUB VIEW -->
   <main id="hub-view" class="container">
     <section class="hero">
       <h1>Online multiplayer games. With friends. Right now.</h1>
@@ -55,7 +54,6 @@
     </div>
   </main>
 
-  <!-- GAME VIEW -->
   <section id="game-view" class="container hidden">
     <div class="game-header">
       <button class="btn-secondary" onclick="showHub()">← All Games</button>
@@ -74,7 +72,6 @@
 
     <div id="status-banner" class="status-banner">Choose "Create Friend Link" or "Play vs Bot" to begin!</div>
 
-    <!-- DYNAMIC GAME BOARDS -->
     <div id="chess-board" class="grid-8x8 hidden"></div>
     <div id="checkers-board" class="grid-8x8 hidden"></div>
     <div id="c4-board" class="c4-board hidden"></div>
