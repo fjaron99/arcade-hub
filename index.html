@@ -1,56 +1,26 @@
-
 <!doctype html>
 <html lang="en">
 <head>
-  <!-- Character encoding -->
-  <meta charset="UTF-8">
-
-  <!-- Responsive mobile support -->
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <!-- Browser theme -->
-  <meta name="theme-color" content="#10131c">
-  <meta name="color-scheme" content="dark">
-
-  <!-- Website description -->
-  <meta
-    name="description"
-    content="Boardroom - Play classic board games online. Enjoy chess, checkers, Connect Four and Tic Tac Toe."
-  >
-
-  <!-- Search engine settings -->
-  <meta name="robots" content="index, follow">
-
-  <!-- Social media preview -->
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Boardroom - Online Board Games">
-  <meta
-    property="og:description"
-    content="Play classic board games online and challenge your friends."
-  >
-
-  <!-- Website title -->
-  <title>Boardroom - Online Board Games</title>
-
-  <!-- Main stylesheet -->
-  <link rel="stylesheet" href="./style.css">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Play chess, checkers, Connect Four and Tic Tac Toe locally with Arcade Hub.">
+  <title>Arcade Hub</title><link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./ads.css">
 </head>
-
 <body>
-
-  <!-- Main application container -->
-  <div id="root"></div>
-
-  <!-- JavaScript fallback -->
-  <noscript>
-    <p>
-      Boardroom requires JavaScript to run.
-      Please enable JavaScript in your browser.
-    </p>
-  </noscript>
-
-  <!-- Main JavaScript application -->
+  <header><p class="eyebrow">ARCADE HUB</p><h1>Classic board games</h1><p>Play with a friend on this device.</p></header>
+  <main>
+    <nav aria-label="Choose a game" id="games"></nav>
+    <section class="game" aria-labelledby="game-title">
+      <h2 id="game-title"></h2><p id="rules"></p>
+      <p id="status" role="status" aria-live="polite"></p>
+      <div id="board"></div>
+      <label id="promotion-label" hidden>Promote to
+        <select id="promotion"><option value="q">Queen</option><option value="r">Rook</option><option value="b">Bishop</option><option value="n">Knight</option></select>
+      </label>
+      <button id="reset" type="button">Restart game</button>
+    </section>
+  </main>
+  <section data-ad-placement hidden aria-label="Advertisement"></section>
+  <script src="./ads-config.js"></script><script src="./ads.js"></script>
   <script type="module" src="./app.js"></script>
-
-</body>
-</html>
+</body></html>
