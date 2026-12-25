@@ -21,7 +21,7 @@ for(const [id,name,description] of games){
     .replace('<h1>Classic board games</h1>','<h1>Play '+name+' Free</h1>');
   await writeFile(new URL('index.html',directory),html);
 }
-const urls=['',...games.map(([id])=>'games/'+id+'/')];
+const urls=['',...games.map(([id])=>'games/'+id+'/'),'games/circuit/'];
 await writeFile(new URL('./sitemap.xml',import.meta.url),
   '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+
   urls.map(p=>'  <url><loc>'+base+p+'</loc></url>').join('\n')+'\n</urlset>\n');
