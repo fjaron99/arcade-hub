@@ -2,7 +2,7 @@
 
 Play classic board games in your browser, with no signup. Choose a computer opponent or pass the device to a friend.
 
-**[Open Arcade Hub](https://fjaron99.github.io/arcade-hub/)**
+**[Open Arcade Hub](https://fjaron99.github.io/arcade-hub/)** · **[Play on itch.io](https://fjaron99.itch.io/arcade-hub)**
 
 | Game | Play |
 | --- | --- |
