@@ -2,22 +2,37 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Play chess, checkers, Connect Four and Tic Tac Toe locally with Arcade Hub.">
-  <title>Arcade Hub</title><link rel="stylesheet" href="./style.css">
+  <meta name="description" content="Play free chess, checkers, Connect Four and Tic Tac Toe against a computer or a friend on Arcade Hub. No signup required.">
+  <meta property="og:title" content="Arcade Hub — Free Board Games">
+  <meta property="og:description" content="Play classic board games solo or with a friend on the same device.">
+  <meta property="og:type" content="website">
+  <link rel="canonical" href="https://fjaron99.github.io/arcade-hub/">
+  <title>Arcade Hub — Free Board Games</title><link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./ads.css">
 </head>
 <body>
-  <header><p class="eyebrow">ARCADE HUB</p><h1>Classic board games</h1><p>Play with a friend on this device.</p></header>
+  <header><p class="eyebrow">ARCADE HUB</p><h1>Classic board games</h1><p>Play solo against the computer or take turns with a friend on this device.</p></header>
   <main>
-    <nav aria-label="Choose a game" id="games"></nav>
+    <nav aria-label="Choose a game" id="games">
+      <a data-game="chess" href="./games/chess/">Chess</a>
+      <a data-game="checkers" href="./games/checkers/">Checkers</a>
+      <a data-game="connect" href="./games/connect/">Connect Four</a>
+      <a data-game="tic" href="./games/tic/">Tic Tac Toe</a>
+    </nav>
     <section class="game" aria-labelledby="game-title">
       <h2 id="game-title"></h2><p id="rules"></p>
       <p id="status" role="status" aria-live="polite"></p>
+      <label class="mode-label">Play mode
+        <select id="mode"><option value="solo">Vs computer</option><option value="local">Two players on this device</option></select>
+      </label>
       <div id="board"></div>
       <label id="promotion-label" hidden>Promote to
         <select id="promotion"><option value="q">Queen</option><option value="r">Rook</option><option value="b">Bishop</option><option value="n">Knight</option></select>
       </label>
-      <button id="reset" type="button">Restart game</button>
+      <div class="game-actions"><button id="reset" type="button">Restart game</button>
+      <button id="share" type="button">Share game</button></div>
+      <p id="share-status" role="status" aria-live="polite"></p>
+      <input id="share-link" aria-label="Game link to copy" readonly hidden>
     </section>
   </main>
   <section class="project-promos" aria-label="Promotions for our other projects">
@@ -40,6 +55,7 @@
   <p class="pp-note">Our own projects · Direct links</p>
 </section>
 <section data-ad-placement hidden aria-label="Advertisement"></section>
+  <footer><p>Free browser games · <a href="./privacy.html">About &amp; privacy</a></p></footer>
   <script src="./ads-config.js"></script><script src="./ads.js"></script>
   <script type="module" src="./app.js"></script>
 </body></html>
